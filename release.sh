@@ -24,9 +24,16 @@ if [ ! -f "$KEY" ]; then
   [ "$P1" = "$P2" ] || { echo "Пароли не совпали"; exit 1; }
   keytool -genkeypair -keystore "$KEY" -alias kirikana -keyalg RSA -keysize 4096 -validity 36500 \
     -storepass "$P1" -keypass "$P1" -dname "CN=KiriKana, O=mrcslabs"
+  security add-generic-password -U -a "$USER" -s kirikana-release -w "$P1"
+  echo "Пароль сохранён в Связке ключей (запись «kirikana-release»)."
   export KIRIKANA_KEY_PASSWORD="$P1"
 else
-  read -rsp "Пароль ключа выпуска: " KIRIKANA_KEY_PASSWORD; echo
+  KIRIKANA_KEY_PASSWORD=$(security find-generic-password -a "$USER" -s kirikana-release -w 2>/dev/null || true)
+  if [ -z "$KIRIKANA_KEY_PASSWORD" ]; then
+    read -rsp "Пароль ключа выпуска: " KIRIKANA_KEY_PASSWORD; echo
+    security add-generic-password -U -a "$USER" -s kirikana-release -w "$KIRIKANA_KEY_PASSWORD"
+    echo "Пароль сохранён в Связке ключей, больше вводить не нужно."
+  fi
   export KIRIKANA_KEY_PASSWORD
 fi
 
